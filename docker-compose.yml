@@ -1,0 +1,30 @@
+services:
+  middleware:
+    build: ./middleware
+    ports:
+      - "8000:8000"
+    networks:
+      - borsa-net
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  data-gen:
+    build: ./data-gen
+    environment:
+      - MIDDLEWARE_URL=http://middleware:8000
+      - BATCH_SIZE=50
+      - TOTAL_LOGS=500
+      - DELAY_MS=100
+    depends_on:
+      middleware:
+        condition: service_healthy
+    networks:
+      - borsa-net
+
+networks:
+  borsa-net:
+    driver: bridge
